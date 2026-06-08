@@ -6,11 +6,14 @@ import { db } from "./firebase-config.js";
 import {
   collection,
   addDoc,
+  getDocs,
   query,
-  where,
   orderBy,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  writeBatch,
+  doc,
+  setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 let unsubscribe = null;
@@ -87,6 +90,43 @@ export function calcSummary(transactions) {
     expense,
     balance: income - expense
   };
+}
+
+// ---- Reiniciar período: guarda resumen y borra transacciones ----
+export async function resetPeriod(familyId, summary) {
+  const txRef     = collection(db, "families", familyId, "transactions");
+  const archivRef = collection(db, "families", familyId, "periods");
+
+  // 1. Guardar resumen del período
+  await addDoc(archivRef, {
+    income:    summary.income,
+    expense:   summary.expense,
+    balance:   summary.balance,
+    closedAt:  serverTimestamp()
+  });
+
+  // 2. Borrar todas las transacciones en batch
+  const snap  = await getDocs(txRef);
+  const batch = writeBatch(db);
+  snap.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+}
+
+// ---- Obtener períodos archivados ----
+export async function getArchivedPeriods(familyId) {
+  const ref  = collection(db, "families", familyId, "periods");
+  const q    = query(ref, orderBy("closedAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+// ---- Obtener cantidad de miembros de la familia ----
+export async function getFamilyMemberCount(familyId) {
+  const ref  = doc(db, "families", familyId);
+  const { getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return 0;
+  return (snap.data().members || []).length;
 }
 
 // ---- Agrupar gastos por categoría (para reportes) ----

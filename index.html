@@ -126,13 +126,24 @@
       <div id="tab-reportes" class="tab-content">
         <div class="section-header" style="margin-top:8px">
           <h3 class="section-title">¿En qué se gasta más?</h3>
+          <button id="btn-export" class="btn-action">⬇️ Exportar</button>
         </div>
         <div id="report-categories"></div>
+
+        <!-- PERÍODOS ANTERIORES -->
+        <div class="section-header" style="margin-top:28px">
+          <h3 class="section-title">Períodos anteriores</h3>
+          <button id="btn-reset-period" class="btn-action danger">🔄 Reiniciar</button>
+        </div>
+        <div id="archived-periods">
+          <p class="report-empty">Aún no hay períodos cerrados.</p>
+        </div>
       </div>
 
       <!-- TAB: FAMILIA -->
       <div id="tab-familia" class="tab-content">
         <div style="margin-top: 8px; display:flex; flex-direction:column; gap:16px;">
+          <p id="member-count" class="member-count-text">Cargando integrantes...</p>
           <div class="family-card">
             <p class="family-card-label">Tu código familiar</p>
             <p class="family-code-big" id="family-code-display">------</p>

@@ -379,7 +379,6 @@ input::placeholder { color: var(--light-dim); }
   background: var(--dark-card);
   border-top: 1px solid rgba(138,43,226,0.2);
   padding: 8px 0 2px;
-  margin: 0 20px;
   border-radius: 20px 20px 0 0;
   position: fixed;
   bottom: 0;
@@ -738,9 +737,68 @@ input::placeholder { color: var(--light-dim); }
 .btn-save.expense { background: var(--red);   color: #fff; }
 .btn-save.income  { background: var(--green); color: #111; }
 
-/* ================================================
-   ANIMATIONS
-================================================ */
+/* ---- BOTONES DE ACCIÓN (Reportes) ---- */
+.btn-action {
+  background: var(--light-faint);
+  color: var(--light);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: .8rem;
+  font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.btn-action.danger {
+  color: var(--red);
+  border-color: rgba(248, 113, 113, 0.25);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+/* ---- PERÍODO ARCHIVADO ---- */
+.period-card {
+  background: var(--light-faint);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.period-date {
+  font-size: .78rem;
+  color: var(--light-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.period-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.period-item {
+  font-size: .84rem;
+  font-weight: 500;
+}
+.period-item.income  { color: var(--green); }
+.period-item.expense { color: var(--red);   }
+.period-balance {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.period-balance.positive { color: var(--green); }
+.period-balance.negative { color: var(--red);   }
+
+/* ---- CONTADOR DE MIEMBROS ---- */
+.member-count-text {
+  font-size: .88rem;
+  color: var(--light-dim);
+  text-align: center;
+  padding: 10px 0 2px;
+  letter-spacing: .3px;
+}
+.member-count-text::before { content: "👥  "; }
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: translateY(0);    }

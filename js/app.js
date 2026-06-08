@@ -3,11 +3,12 @@
 // ================================================
 
 import { observeAuth, loginWithGoogle, logout, createFamily, joinFamily } from "./auth.js";
-import { addTransaction, startListeningTransactions, calcSummary, groupByCategory, CATEGORIES } from "./transactions.js";
+import { addTransaction, startListeningTransactions, calcSummary, groupByCategory, CATEGORIES, resetPeriod, getArchivedPeriods, getFamilyMemberCount } from "./transactions.js";
 
 // ---- Estado global ----
-let currentUser   = null;
-let currentFamily = null;
+let currentUser        = null;
+let currentFamily      = null;
+let currentTransactions = [];
 
 // ---- Referencias DOM ----
 const screens = {
@@ -184,10 +185,13 @@ document.getElementById("btn-save-transaction").addEventListener("click", async 
 // RENDER PRINCIPAL
 // ================================================
 function renderAll(transactions) {
+  currentTransactions = transactions;
   const summary = calcSummary(transactions);
   renderSummary(summary);
   renderList(transactions.slice(0, 30));
   renderReport(transactions);
+  renderArchivedPeriods();
+  renderMemberCount();
 }
 
 function renderSummary({ balance, income, expense }) {
@@ -274,7 +278,108 @@ document.getElementById("btn-copy-code").addEventListener("click", () => {
   navigator.clipboard.writeText(currentFamily || "");
   const btn = document.getElementById("btn-copy-code");
   btn.textContent = "¡Copiado!";
-  setTimeout(() => btn.textContent = "Copiar", 1500);
+  setTimeout(() => btn.textContent = "📋 Copiar", 1500);
+});
+
+// ================================================
+// MIEMBROS
+// ================================================
+async function renderMemberCount() {
+  try {
+    const count = await getFamilyMemberCount(currentFamily);
+    const el = document.getElementById("member-count");
+    if (el) el.textContent = count === 1
+      ? "1 integrante en la mesa"
+      : `${count} integrantes en la mesa`;
+  } catch (e) { /* silencioso */ }
+}
+
+// ================================================
+// RESET DE PERÍODO
+// ================================================
+document.getElementById("btn-reset-period").addEventListener("click", async () => {
+  const confirmed = confirm(
+    "⚠️ ¿Reiniciar el período?\n\nSe guardará el resumen (balance, ingresos y gastos totales) en Reportes y se borrarán todos los movimientos. Esta acción no se puede deshacer."
+  );
+  if (!confirmed) return;
+
+  try {
+    setLoading("btn-reset-period", true);
+    const summary = calcSummary(currentTransactions);
+    await resetPeriod(currentFamily, summary);
+    await renderArchivedPeriods(); // refrescar historial
+  } catch (e) {
+    alert("Error al reiniciar: " + e.message);
+  } finally {
+    setLoading("btn-reset-period", false);
+  }
+});
+
+// ================================================
+// PERÍODOS ARCHIVADOS
+// ================================================
+async function renderArchivedPeriods() {
+  const container = document.getElementById("archived-periods");
+  if (!container) return;
+  try {
+    const periods = await getArchivedPeriods(currentFamily);
+    if (periods.length === 0) {
+      container.innerHTML = `<p class="report-empty">Aún no hay períodos cerrados.</p>`;
+      return;
+    }
+    container.innerHTML = periods.map(p => {
+      const date = p.closedAt?.toDate ? formatDate(p.closedAt.toDate()) : "—";
+      const balSign = p.balance >= 0 ? "+" : "";
+      const balCls  = p.balance >= 0 ? "positive" : "negative";
+      return `<div class="period-card">
+        <div class="period-date">📅 Cerrado el ${date}</div>
+        <div class="period-row">
+          <span class="period-item income">▲ Ingresos: ${formatCurrency(p.income)}</span>
+          <span class="period-item expense">▼ Gastos: ${formatCurrency(p.expense)}</span>
+        </div>
+        <div class="period-balance ${balCls}">${balSign}${formatCurrency(p.balance)}</div>
+      </div>`;
+    }).join("");
+  } catch (e) {
+    container.innerHTML = `<p class="report-empty">Error al cargar historial.</p>`;
+  }
+}
+
+// ================================================
+// EXPORTAR (CSV → abre en Excel)
+// ================================================
+document.getElementById("btn-export").addEventListener("click", () => {
+  if (!currentTransactions || currentTransactions.length === 0) {
+    alert("No hay movimientos para exportar.");
+    return;
+  }
+
+  // Encabezado CSV con BOM para que Excel lo abra bien en español
+  const BOM  = "\uFEFF";
+  const rows = [["Tipo", "Categoría", "Monto", "Nota", "Quién", "Fecha"]];
+
+  currentTransactions.forEach(t => {
+    const cat  = [...CATEGORIES.expense, ...CATEGORIES.income].find(c => c.id === t.category);
+    const tipo = t.type === "income" ? "Ingreso" : "Gasto";
+    const fecha = t.createdAt?.toDate ? t.createdAt.toDate().toLocaleDateString("es-AR") : "";
+    rows.push([
+      tipo,
+      cat?.label || t.category,
+      t.amount.toFixed(2),
+      `"${(t.note || "").replace(/"/g, '""')}"`,
+      t.userName || "",
+      fecha
+    ]);
+  });
+
+  const csv  = BOM + rows.map(r => r.join(";")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href     = url;
+  a.download = `nebula-${currentFamily}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 });
 
 // ================================================
