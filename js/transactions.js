@@ -29,6 +29,8 @@ export const CATEGORIES = {
     { id: "ocio",        label: "Ocio",           icon: "🎬" },
     { id: "educacion",   label: "Educación",      icon: "📚" },
     { id: "ropa",        label: "Ropa",           icon: "👕" },
+    { id: "deudas",      label: "Deudas",         icon: "💵"},
+    { id: "nafta",      label: "Nafta/Gas",       icon: "⛽"},
     { id: "otros",       label: "Otros",          icon: "📦" },
   ],
   income: [
